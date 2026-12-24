@@ -32,6 +32,26 @@ CURRENCY_BY_MARKET: Final[dict[str, str]] = {
     "US": "$",
 }
 
+RISK_FREE_RATE_BY_MARKET: Final[dict[str, float]] = {
+    "NSE": 0.061,   # India 91-day T-bill benchmark (6.1%)
+    "BSE": 0.061,   # India 91-day T-bill benchmark (6.1%)
+    "US": 0.0445,   # US 3-month Treasury benchmark (4.45%)
+}
+
+TRADING_DAYS_PER_YEAR: Final[int] = 252
+DEFAULT_RISK_FREE_RATE: Final[float] = 0.061
+DEFAULT_TRANSACTION_COST_BPS: Final[float] = 10.0
+DEFAULT_SLIPPAGE_BPS: Final[float] = 5.0
+DEFAULT_INITIAL_CAPITAL: Final[float] = 100_000.0
+
+LOW_VOLATILITY_THRESHOLD: Final[float] = 0.18   # 18% annualized
+HIGH_VOLATILITY_THRESHOLD: Final[float] = 0.32  # 32% annualized
+
+DISCLAIMER_TEXT: Final[str] = (
+    "Educational quantitative analysis only. Past backtest performance does not "
+    "guarantee future results and this output is not financial advice."
+)
+
 SUFFIX_BY_MARKET: Final[dict[str, str]] = {
     "NSE": ".NS",
     "BSE": ".BO",
@@ -107,3 +127,13 @@ def get_default_market() -> str:
             f"DEFAULT_MARKET must be one of {SUPPORTED_MARKETS}, got {raw!r}."
         )
     return raw
+
+
+def get_risk_free_rate(market: str) -> float:
+    """Return the default annualized risk-free rate for a market code."""
+    key = market.strip().upper()
+    if key not in RISK_FREE_RATE_BY_MARKET:
+        raise ValueError(
+            f"Unsupported market {market!r}; expected one of {SUPPORTED_MARKETS}."
+        )
+    return RISK_FREE_RATE_BY_MARKET[key]

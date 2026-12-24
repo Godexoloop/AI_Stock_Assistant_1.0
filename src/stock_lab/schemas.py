@@ -2,11 +2,29 @@
 
 from __future__ import annotations
 
+import math
 from datetime import date as DateType
 from datetime import datetime
 from enum import Enum
+from typing import Annotated, Any
 
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import BaseModel, BeforeValidator, ConfigDict, Field, model_validator
+
+
+def sanitize_optional_float(value: Any) -> float | None:
+    """Convert NaN, Inf, or -Inf to None so models remain strictly JSON-safe."""
+    if value is None:
+        return None
+    try:
+        numeric = float(value)
+    except (TypeError, ValueError):
+        return value  # Let Pydantic raise a clear validation error.
+    if not math.isfinite(numeric):
+        return None
+    return numeric
+
+
+SafeFloat = Annotated[float | None, BeforeValidator(sanitize_optional_float)]
 
 
 class Market(str, Enum):
@@ -15,6 +33,32 @@ class Market(str, Enum):
     NSE = "NSE"
     BSE = "BSE"
     US = "US"
+
+
+class SignalLabel(str, Enum):
+    """Actionable signal labels emitted by strategy assessments."""
+
+    BUY = "BUY"
+    HOLD = "HOLD"
+    AVOID = "AVOID"
+
+
+class TrendLabel(str, Enum):
+    """Directional trend classification."""
+
+    UPTREND = "UPTREND"
+    DOWNTREND = "DOWNTREND"
+    SIDEWAYS = "SIDEWAYS"
+    INSUFFICIENT_DATA = "INSUFFICIENT_DATA"
+
+
+class RiskLevel(str, Enum):
+    """Volatility-based risk classification."""
+
+    LOW = "LOW"
+    MEDIUM = "MEDIUM"
+    HIGH = "HIGH"
+    UNKNOWN = "UNKNOWN"
 
 
 class TickerSpec(BaseModel):
@@ -33,7 +77,7 @@ class TickerSpec(BaseModel):
 class OHLCVBar(BaseModel):
     """Single validated, adjusted daily OHLCV bar."""
 
-    model_config = ConfigDict(frozen=True)
+    model_config = ConfigDict(frozen=True, allow_inf_nan=False)
 
     date: DateType
     open: float = Field(..., gt=0, description="Adjusted open price.")
@@ -54,7 +98,7 @@ class OHLCVBar(BaseModel):
 class CacheEntryMetadata(BaseModel):
     """Metadata describing a cached Parquet OHLCV dataset."""
 
-    model_config = ConfigDict(frozen=True)
+    model_config = ConfigDict(frozen=True, allow_inf_nan=False)
 
     symbol: str
     period: str
@@ -70,7 +114,7 @@ class CacheEntryMetadata(BaseModel):
 class MarketDataPayload(BaseModel):
     """Serializable market data response including cache provenance and warnings."""
 
-    model_config = ConfigDict(frozen=True)
+    model_config = ConfigDict(frozen=True, allow_inf_nan=False)
 
     ticker: TickerSpec
     period: str
@@ -89,3 +133,133 @@ class MarketDataPayload(BaseModel):
                 f"bar_count ({self.bar_count}) must equal len(bars) ({len(self.bars)})."
             )
         return self
+
+
+class SignalFactor(BaseModel):
+    """Individual contributing factor powering signal explainability."""
+
+    model_config = ConfigDict(frozen=True, allow_inf_nan=False)
+
+    name: str
+    impact: str
+    value: SafeFloat = None
+    explanation: str
+
+
+class IndicatorPoint(BaseModel):
+    """Single bar of aligned technical indicator outputs."""
+
+    model_config = ConfigDict(frozen=True, allow_inf_nan=False)
+
+    date: DateType
+    close: float
+    ma_short: SafeFloat = None
+    ma_long: SafeFloat = None
+    rsi_14: SafeFloat = None
+    volume: float
+    daily_return: SafeFloat = None
+
+
+class IndicatorSnapshot(BaseModel):
+    """Latest aligned technical indicator values and data-quality warnings."""
+
+    model_config = ConfigDict(frozen=True, allow_inf_nan=False)
+
+    as_of_date: DateType
+    latest_close: float
+    ma_short: SafeFloat = None
+    ma_long: SafeFloat = None
+    ma_short_window: int = Field(..., ge=1)
+    ma_long_window: int = Field(..., ge=1)
+    rsi_14: SafeFloat = None
+    daily_volatility: SafeFloat = None
+    annualized_volatility: SafeFloat = None
+    short_trend: TrendLabel
+    warnings: list[str] = Field(default_factory=list)
+
+
+class SignalAssessment(BaseModel):
+    """Composite strategy assessment for the latest available bar."""
+
+    model_config = ConfigDict(frozen=True, allow_inf_nan=False)
+
+    signal: SignalLabel
+    composite_score: float
+    trend: TrendLabel
+    risk_level: RiskLevel
+    strategy_name: str
+    factors: list[SignalFactor] = Field(default_factory=list)
+    disclaimer: str
+
+
+class TradeRecord(BaseModel):
+    """Single simulated round-trip (or end-of-period mark-to-market) trade."""
+
+    model_config = ConfigDict(frozen=True, allow_inf_nan=False)
+
+    entry_date: DateType
+    exit_date: DateType
+    entry_price: float = Field(..., gt=0)
+    exit_price: float = Field(..., gt=0)
+    gross_return: float
+    net_return: float
+    holding_days: int = Field(..., ge=0)
+    is_open: bool = False
+
+
+class RiskMetrics(BaseModel):
+    """Comprehensive return, risk, benchmark-relative, and trade diagnostics."""
+
+    model_config = ConfigDict(frozen=True, allow_inf_nan=False)
+
+    total_return: SafeFloat = None
+    cagr: SafeFloat = None
+    annualized_volatility: SafeFloat = None
+    sharpe_ratio: SafeFloat = None
+    sortino_ratio: SafeFloat = None
+    max_drawdown: SafeFloat = None
+    max_drawdown_days: int = Field(default=0, ge=0)
+    calmar_ratio: SafeFloat = None
+    var_95_daily: SafeFloat = None
+    cvar_95_daily: SafeFloat = None
+    beta: SafeFloat = None
+    alpha: SafeFloat = None
+    win_rate: SafeFloat = None
+    profit_factor: SafeFloat = None
+    trade_count: int = Field(default=0, ge=0)
+    exposure_pct: float = Field(default=0.0, ge=0.0, le=100.0)
+
+
+class EquityPoint(BaseModel):
+    """Single point along the aligned backtest equity and drawdown curves."""
+
+    model_config = ConfigDict(frozen=True, allow_inf_nan=False)
+
+    date: DateType
+    strategy_equity: float
+    buy_hold_equity: float
+    benchmark_equity: SafeFloat = None
+    strategy_drawdown: float
+    buy_hold_drawdown: float
+    position: float
+
+
+class BacktestResult(BaseModel):
+    """Complete JSON-safe backtest report including curves, trades, and metrics."""
+
+    model_config = ConfigDict(frozen=True, allow_inf_nan=False)
+
+    ticker: str
+    benchmark_symbol: str | None = None
+    strategy_name: str
+    timeframe: str
+    initial_capital: float = Field(..., gt=0)
+    transaction_cost_bps: float = Field(..., ge=0)
+    slippage_bps: float = Field(..., ge=0)
+    risk_free_rate: float
+    strategy_metrics: RiskMetrics
+    buy_hold_metrics: RiskMetrics
+    benchmark_metrics: RiskMetrics | None = None
+    equity_curve: list[EquityPoint] = Field(default_factory=list)
+    trades: list[TradeRecord] = Field(default_factory=list)
+    warnings: list[str] = Field(default_factory=list)
