@@ -22,7 +22,7 @@ from stock_lab.schemas import (
 )
 from stock_lab.strategies import get_strategy, list_strategies as registry_list_strategies
 
-_PACKAGE_VERSION = "0.1.0"
+_PACKAGE_VERSION = "1.0.0"
 
 
 class StockLabService:

@@ -91,7 +91,7 @@ from stock_lab.strategies import (
 )
 from stock_lab.ticker import resolve_ticker
 
-__version__ = "0.1.0"
+__version__ = "1.0.0"
 
 __all__ = [
     "BENCHMARK_BY_MARKET",

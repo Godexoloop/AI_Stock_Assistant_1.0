@@ -48,6 +48,12 @@ def _fmt_num(value: float | None, decimals: int = 2) -> str:
     return f"{value:.{decimals}f}"
 
 
+def _fmt_currency(value: float | None, currency: str, decimals: int = 2) -> str:
+    if value is None:
+        return "N/A"
+    return f"{currency}{value:,.{decimals}f}"
+
+
 def _redact_secret(text: str, secret: str) -> str:
     if secret and secret in text:
         return text.replace(secret, "[REDACTED]")
@@ -157,25 +163,33 @@ class EquityNarrator:
             f"{symbol} ({analysis.timeframe}, as of {snap.as_of_date}) shows a "
             f"{sig.signal.value} signal (composite score {sig.composite_score:+.2f}) "
             f"under strategy '{sig.strategy_name}'. Latest adjusted close is "
-            f"{cur}{snap.latest_close:.2f}, trend is {sig.trend.value}, and risk level "
-            f"is {sig.risk_level.value}."
+            f"{_fmt_currency(snap.latest_close, cur)}, trend is {sig.trend.value}, "
+            f"and risk level is {sig.risk_level.value}."
         )
 
-        key_points: list[str] = [
-            (
-                f"Moving averages: MA{snap.ma_short_window}={cur}{_fmt_num(snap.ma_short)}, "
-                f"MA{snap.ma_long_window}={cur}{_fmt_num(snap.ma_long)}; "
-                f"5-bar trend is {snap.short_trend.value}."
-            ),
-            (
-                f"Momentum & volatility: Wilder RSI-14 is {rsi_text}; "
-                f"daily volatility is {daily_vol_text} (annualized {ann_vol_text})."
-            ),
-        ]
-        for factor in sig.factors:
-            key_points.append(f"{factor.name} ({factor.impact}): {factor.explanation}")
+        # Avoid repeating the same MA / RSI / volatility metrics when factor bullets already explain them.
+        key_points: list[str] = []
+        if sig.factors:
+            for factor in sig.factors:
+                key_points.append(f"{factor.name} ({factor.impact}): {factor.explanation}")
+        else:
+            key_points.append(
+                f"Snapshot: MA{snap.ma_short_window}={_fmt_currency(snap.ma_short, cur)}, "
+                f"MA{snap.ma_long_window}={_fmt_currency(snap.ma_long, cur)}, "
+                f"Wilder RSI-14={rsi_text}, 5-bar trend={snap.short_trend.value}."
+            )
 
         risk_notes: list[str] = []
+        if snap.annualized_volatility is None:
+            risk_notes.append(
+                "Volatility risk: UNKNOWN (requires at least 3 price bars to estimate daily and annualized volatility)."
+            )
+        else:
+            risk_notes.append(
+                f"Volatility context: {sig.risk_level.value} risk — daily σ {daily_vol_text}, "
+                f"annualized σ {ann_vol_text}."
+            )
+
         if backtest is not None:
             sm = backtest.strategy_metrics
             bh = backtest.buy_hold_metrics
@@ -197,14 +211,14 @@ class EquityNarrator:
                 )
             for warning in backtest.warnings:
                 risk_notes.append(f"Backtest note: {warning}")
+        else:
+            risk_notes.append(
+                "Backtest context: No backtest attached yet — open the Backtest & Risk Lab tab "
+                "to include historical drawdown, Sharpe, and trade-cost diagnostics."
+            )
 
         for warning in analysis.warnings:
             risk_notes.append(f"Data note: {warning}")
-
-        if not risk_notes:
-            risk_notes.append(
-                "No additional data-quality warnings reported; verify risk tolerance independently."
-            )
 
         return NarrativeResponse(
             mode_used="deterministic",

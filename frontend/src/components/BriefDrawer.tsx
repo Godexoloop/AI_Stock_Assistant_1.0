@@ -167,6 +167,31 @@ export function BriefDrawer({
 
           {narrative ? (
             <div className="space-y-3 rounded-lg border border-[#242a38] bg-[#171b24]/60 p-4">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#242a38] pb-2.5">
+                <span
+                  className={`inline-flex items-center gap-1.5 rounded border px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide ${
+                    narrative.mode_used === 'llm'
+                      ? 'border-violet-500/40 bg-violet-500/15 text-violet-300'
+                      : 'border-emerald-500/35 bg-emerald-500/12 text-emerald-300'
+                  }`}
+                >
+                  {narrative.mode_used === 'llm' ? (
+                    <>
+                      <Sparkles className="h-3 w-3" />
+                      Gemini LLM · {narrative.model ?? 'custom'}
+                    </>
+                  ) : (
+                    <>
+                      <FileText className="h-3 w-3" />
+                      Deterministic
+                    </>
+                  )}
+                </span>
+                <span className="font-num text-[10px] text-[#667085]">
+                  {analysis.ticker.symbol} · {analysis.timeframe}
+                </span>
+              </div>
+
               <p className="text-sm leading-relaxed text-[#eef1f6]">
                 {narrative.summary}
               </p>

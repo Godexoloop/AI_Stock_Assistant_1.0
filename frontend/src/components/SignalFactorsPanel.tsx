@@ -1,9 +1,32 @@
 import { Info } from 'lucide-react'
-import type { SignalAssessment } from '../types/api'
-import { formatNumber } from '../utils/format'
+import type { SignalAssessment, SignalFactor } from '../types/api'
+import {
+  formatNumber,
+  formatPercent,
+  formatSignedPercent,
+} from '../utils/format'
 
 interface SignalFactorsPanelProps {
   signal: SignalAssessment
+}
+
+function formatFactorValue(factor: SignalFactor): string {
+  if (factor.value === null) return '—'
+  const name = factor.name.toLowerCase()
+  if (name.includes('ma trend') || name.includes('spread')) {
+    return formatSignedPercent(factor.value, 1)
+  }
+  if (name.includes('volatility')) {
+    return formatPercent(factor.value, 1)
+  }
+  if (name.includes('rsi')) {
+    return formatNumber(factor.value, 1)
+  }
+  if (name.includes('momentum') || name.includes('gate') || name.includes('score')) {
+    const prefix = factor.value > 0 ? '+' : ''
+    return `${prefix}${formatNumber(factor.value, 2)}`
+  }
+  return formatNumber(factor.value, 2)
 }
 
 function impactBadgeClass(impact: string): string {
@@ -47,7 +70,7 @@ export function SignalFactorsPanel({ signal }: SignalFactorsPanelProps) {
               </span>
               <div className="flex items-center gap-2">
                 <span className="font-num text-xs text-[#9aa4b5]">
-                  {factor.value === null ? '—' : formatNumber(factor.value, 2)}
+                  {formatFactorValue(factor)}
                 </span>
                 <span
                   className={`rounded border px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide ${impactBadgeClass(factor.impact)}`}

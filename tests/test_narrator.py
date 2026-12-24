@@ -120,14 +120,20 @@ def test_deterministic_brief_with_and_without_backtest() -> None:
     assert brief_only.model is None
     assert "TCS.NS" in brief_only.summary
     assert "BUY" in brief_only.summary
-    assert "3850.50" in brief_only.summary
+    assert "₹3,850.50" in brief_only.summary
     assert "not financial advice" in brief_only.disclaimer.lower()
+    # Avoids duplicating MA factor metrics in extra top bullets.
+    assert len(brief_only.key_points) == len(analysis.signal.factors)
+    joined_risk_only = " ".join(brief_only.risk_notes).lower()
+    assert "low risk" in joined_risk_only
+    assert "no backtest attached" in joined_risk_only
 
     brief_bt = narrator.generate_deterministic_brief(analysis, backtest=_sample_backtest())
     joined = " ".join(brief_bt.key_points + brief_bt.risk_notes)
     assert "12.50%" in joined
     assert "-6.00%" in joined
     assert "beta 0.92" in joined.lower()
+    assert "no backtest attached" not in joined.lower()
 
 
 def test_auto_mode_without_key_falls_back_to_deterministic(

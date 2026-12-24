@@ -84,6 +84,7 @@ export function TechnicalLab({ analysis }: TechnicalLabProps) {
   const hasAnyRsi = series.some((pt) => pt.rsi_14 !== null)
   const hasMaShort = series.some((pt) => pt.ma_short !== null)
   const hasMaLong = series.some((pt) => pt.ma_long !== null)
+  const showPriceDots = series.length <= 20
 
   return (
     <div className="space-y-5">
@@ -145,34 +146,34 @@ export function TechnicalLab({ analysis }: TechnicalLabProps) {
                 content={<TechnicalTooltip currency={ticker.currency} mode="price" />}
               />
               <Line
-                type="monotone"
+                type="linear"
                 dataKey="close"
                 name="Close"
                 stroke="#eef1f6"
                 strokeWidth={2}
-                dot={false}
+                dot={showPriceDots ? { r: 3, strokeWidth: 0, fill: '#eef1f6' } : false}
                 isAnimationActive={false}
               />
               {hasMaShort && (
                 <Line
-                  type="monotone"
+                  type="linear"
                   dataKey="ma_short"
                   name={`MA${snapshot.ma_short_window}`}
                   stroke="#38bdf8"
                   strokeWidth={1.6}
-                  dot={false}
+                  dot={showPriceDots ? { r: 3, strokeWidth: 0, fill: '#38bdf8' } : false}
                   connectNulls={false}
                   isAnimationActive={false}
                 />
               )}
               {hasMaLong && (
                 <Line
-                  type="monotone"
+                  type="linear"
                   dataKey="ma_long"
                   name={`MA${snapshot.ma_long_window}`}
                   stroke="#f59e0b"
                   strokeWidth={1.6}
-                  dot={false}
+                  dot={showPriceDots ? { r: 3, strokeWidth: 0, fill: '#f59e0b' } : false}
                   connectNulls={false}
                   isAnimationActive={false}
                 />
@@ -208,7 +209,10 @@ export function TechnicalLab({ analysis }: TechnicalLabProps) {
                 axisLine={false}
                 tickLine={false}
               />
-              <Tooltip content={<TechnicalTooltip mode="volume" />} />
+              <Tooltip
+                cursor={{ fill: 'rgba(255, 255, 255, 0.06)' }}
+                content={<TechnicalTooltip mode="volume" />}
+              />
               <Bar
                 dataKey="volume"
                 name="Volume"
@@ -281,7 +285,7 @@ export function TechnicalLab({ analysis }: TechnicalLabProps) {
                 />
                 <Tooltip content={<TechnicalTooltip mode="rsi" />} />
                 <Line
-                  type="monotone"
+                  type="linear"
                   dataKey="rsi_14"
                   name="RSI-14"
                   stroke="#a78bfa"

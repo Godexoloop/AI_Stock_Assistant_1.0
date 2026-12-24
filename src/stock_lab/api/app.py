@@ -35,7 +35,7 @@ def create_app(
     """Construct and configure the Stock Lab FastAPI application."""
     application = FastAPI(
         title="Quantitative Equity & Backtesting Lab API",
-        version="0.1.0",
+        version="1.0.0",
         description=(
             "Deterministic technical analysis, leakage-free backtesting, "
             "risk diagnostics, and optional BYOK Gemini narration."
