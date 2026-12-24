@@ -90,6 +90,11 @@ DEFAULT_CACHE_DIR: Final[Path] = PROJECT_ROOT / "data" / "cache"
 DEFAULT_CACHE_TTL_MINUTES: Final[int] = 60
 DEFAULT_MARKET: Final[str] = "NSE"
 CATALOG_DB_FILENAME: Final[str] = "catalog.duckdb"
+DEFAULT_GEMINI_MODEL: Final[str] = "gemini-2.5-flash"
+DEFAULT_CORS_ORIGINS: Final[tuple[str, ...]] = (
+    "http://localhost:5173",
+    "http://127.0.0.1:5173",
+)
 
 
 def get_cache_dir() -> Path:
@@ -137,3 +142,24 @@ def get_risk_free_rate(market: str) -> float:
             f"Unsupported market {market!r}; expected one of {SUPPORTED_MARKETS}."
         )
     return RISK_FREE_RATE_BY_MARKET[key]
+
+
+def get_gemini_model() -> str:
+    """Return configured Gemini model name, honoring GEMINI_MODEL env var."""
+    raw = os.getenv("GEMINI_MODEL", "").strip()
+    return raw if raw else DEFAULT_GEMINI_MODEL
+
+
+def get_gemini_api_key() -> str | None:
+    """Return GEMINI_API_KEY from environment if non-empty, without logging it."""
+    raw = os.getenv("GEMINI_API_KEY", "").strip()
+    return raw if raw else None
+
+
+def get_cors_origins() -> list[str]:
+    """Return allowed CORS origins, honoring comma-separated CORS_ORIGINS env var."""
+    raw = os.getenv("CORS_ORIGINS", "").strip()
+    if not raw:
+        return list(DEFAULT_CORS_ORIGINS)
+    origins = [origin.strip() for origin in raw.split(",") if origin.strip()]
+    return origins if origins else list(DEFAULT_CORS_ORIGINS)

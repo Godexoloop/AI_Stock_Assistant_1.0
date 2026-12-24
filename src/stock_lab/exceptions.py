@@ -21,3 +21,11 @@ class DataProviderError(StockLabError):
 
 class InsufficientDataError(StockLabError):
     """Raised when a series contains too few bars for a requested computation."""
+
+
+class NarratorConfigError(StockLabError):
+    """Raised when LLM narration is requested without valid API configuration."""
+
+
+class NarratorUpstreamError(StockLabError):
+    """Raised when the upstream LLM provider fails, times out, or returns invalid JSON."""

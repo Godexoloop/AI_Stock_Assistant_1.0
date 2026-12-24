@@ -6,7 +6,7 @@ import math
 from datetime import date as DateType
 from datetime import datetime
 from enum import Enum
-from typing import Annotated, Any
+from typing import Annotated, Any, Literal
 
 from pydantic import BaseModel, BeforeValidator, ConfigDict, Field, model_validator
 
@@ -263,3 +263,94 @@ class BacktestResult(BaseModel):
     equity_curve: list[EquityPoint] = Field(default_factory=list)
     trades: list[TradeRecord] = Field(default_factory=list)
     warnings: list[str] = Field(default_factory=list)
+
+
+class StrategyInfo(BaseModel):
+    """Public metadata for a registered trading strategy."""
+
+    model_config = ConfigDict(frozen=True, allow_inf_nan=False)
+
+    name: str
+    description: str
+
+
+class AnalyzeResponse(BaseModel):
+    """Unified technical analysis payload returned by service and API."""
+
+    model_config = ConfigDict(frozen=True, allow_inf_nan=False)
+
+    ticker: TickerSpec
+    timeframe: str
+    cache_hit: bool
+    hydrated_at: datetime
+    bar_count: int = Field(..., ge=0)
+    snapshot: IndicatorSnapshot
+    signal: SignalAssessment
+    series: list[IndicatorPoint] = Field(default_factory=list)
+    warnings: list[str] = Field(default_factory=list)
+    disclaimer: str
+
+
+class BacktestRequest(BaseModel):
+    """Validated parameters for executing a historical backtest."""
+
+    model_config = ConfigDict(frozen=True, allow_inf_nan=False)
+
+    ticker: str = Field(..., min_length=1)
+    market: Market = Market.NSE
+    timeframe: str = "1y"
+    strategy: str = "trend_rsi_risk"
+    initial_capital: float = Field(default=100_000.0, gt=0.0)
+    transaction_cost_bps: float = Field(default=10.0, ge=0.0, le=500.0)
+    slippage_bps: float = Field(default=5.0, ge=0.0, le=500.0)
+    risk_free_rate: float | None = Field(default=None, ge=-0.1, le=0.5)
+    include_benchmark: bool = True
+    force_refresh: bool = False
+
+
+class BacktestResponse(BaseModel):
+    """Unified backtest response including cache provenance and disclaimer."""
+
+    model_config = ConfigDict(frozen=True, allow_inf_nan=False)
+
+    cache_hit: bool
+    benchmark_cache_hit: bool | None = None
+    result: BacktestResult
+    disclaimer: str
+
+
+class NarrativeRequest(BaseModel):
+    """Request for deterministic or BYOK LLM narrative generation."""
+
+    model_config = ConfigDict(frozen=True, allow_inf_nan=False)
+
+    analysis: AnalyzeResponse
+    backtest: BacktestResult | None = None
+    mode: Literal["auto", "deterministic", "llm"] = "auto"
+
+
+class NarrativeResponse(BaseModel):
+    """Grounded educational brief derived strictly from computed metrics."""
+
+    model_config = ConfigDict(frozen=True, allow_inf_nan=False)
+
+    mode_used: Literal["deterministic", "llm"]
+    model: str | None = None
+    summary: str
+    key_points: list[str] = Field(default_factory=list)
+    risk_notes: list[str] = Field(default_factory=list)
+    disclaimer: str
+
+
+class HealthResponse(BaseModel):
+    """Service readiness and runtime capability summary."""
+
+    model_config = ConfigDict(frozen=True, allow_inf_nan=False)
+
+    status: str
+    version: str
+    markets: list[str]
+    timeframes: list[str]
+    strategies: list[StrategyInfo]
+    cache_entries: int = Field(..., ge=0)
+    env_llm_configured: bool
