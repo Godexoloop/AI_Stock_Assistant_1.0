@@ -1,0 +1,51 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+*.egg-info/
+.eggs/
+build/
+dist/
+.Python
+
+# Virtual environments
+.venv/
+venv/
+env/
+ENV/
+
+# Testing & tooling
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Environment & secrets (NEVER commit API keys)
+.env
+.env.*
+!.env.example
+
+# Local market data cache & database files
+data/cache/
+*.parquet
+*.duckdb
+*.duckdb.wal
+
+# Frontend
+node_modules/
+frontend/node_modules/
+frontend/dist/
+.vite/
+
+# IDE & editor files
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS junk
+.DS_Store
+Thumbs.db
+Desktop.ini
